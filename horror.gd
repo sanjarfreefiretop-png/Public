@@ -103,8 +103,8 @@ func _process(delta: float) -> void:
 		vision_life -= delta
 		if is_instance_valid(vision_head):
 			vision_head.rotation.z = sin(Time.get_ticks_msec() * 0.015) * 0.35
-		var to_v := vision.global_position - game.player.global_position
-		var forward := -game.player.global_transform.basis.z
+		var to_v = vision.global_position - game.player.global_position
+		var forward = -game.player.global_transform.basis.z
 		if forward.angle_to(to_v) < 0.38:
 			vision_seen_t += delta
 			if fmod(vision_seen_t, 0.14) < 0.07:
