@@ -1,0 +1,71 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      godot_version:
+        description: "Godot version tag"
+        required: true
+        default: "4.2.1"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Locate project.godot and prepare export preset
+        run: |
+          PROJECT_FILE=$(find . -name "project.godot" | head -n 1)
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "project.godot not found"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
+          cat << 'EOF' > "$PROJECT_DIR/export_presets.cfg"
+          [preset.0]
+
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/NightUnderBed.apk"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          [preset.0.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          architectures/arm64-v8a=true
+          architectures/armeabi-v7a=false
+          architectures/x86_64=false
+          architectures/x86=false
+          package/unique_name="org.example.nightunderbed"
+          package/name="Night Under Bed"
+          EOF
+
+      - name: Export Android APK with Godot Docker
+        run: |
+          mkdir -p "${{ env.PROJECT_DIR }}/build"
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w "/workspace/${{ env.PROJECT_DIR }}" \
+            barichello/godot-ci:${{ github.event.inputs.godot_version || '4.2.1' }} \
+            godot --headless --export-release "Android" "build/NightUnderBed.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NightUnderBed-Android-APK
+          path: "${{ env.PROJECT_DIR }}/build/NightUnderBed.apk"
+          
